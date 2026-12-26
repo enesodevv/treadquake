@@ -29,9 +29,9 @@ function ilerleme(store,duyur){
  const xpAl=n=>{const a=rankOf(S.xp);S.xp+=n;const b=rankOf(S.xp);if(b>a){civ(30+b*10);duyur(L`Yeni rütbe: ${rutAd(b)}`,'#8ff0a0')}return b>a};
  return{S,doldur,kaydet,xpAl,get rank(){return rankOf(S.xp)},
   tur(){for(const g of S.gor)if(GOREV[g.k].tek&&!g.ok)g.p=0},
-  say(k,n=1,en){for(const g of S.gor)if(g.k===k&&!g.ok){g.p=en?Math.max(g.p,n):g.p+n;if(g.p>=g.n){g.p=g.n;g.ok=1;S.lv[k]=(S.lv[k]||0)+1;S.son=k;civ(g.o);duyur(L`Görev tamam: +${g.o} cıvata`,'#ffc23a');xpAl(40);kaydet()}}
-   if(DEFT.includes(k)){const e=S.def[k]||0;S.def[k]=e+n;const i=BAS.indexOf(S.def[k]);if(i>=0){civ(ODUL[i]);duyur(L`Defter: ${T(k)} ${BAS[i]}. +${ODUL[i]} cıvata`,'#8fe6ff');kaydet()}}},
+  say(k,n=1,en){for(const g of S.gor)if(g.k===k&&!g.ok){g.p=en?Math.max(g.p,n):g.p+n;if(g.p>=g.n){g.p=g.n;g.ok=1;S.lv[k]=(S.lv[k]||0)+1;S.son=k;civ(g.o);duyur(L`Görev tamam: ${g.o} cıvata`,'#ffc23a');xpAl(40);kaydet()}}
+   if(DEFT.includes(k)){const e=S.def[k]||0;S.def[k]=e+n;const i=BAS.indexOf(S.def[k]);if(i>=0){civ(ODUL[i]);duyur(L`Defter: ${T(k)} ${BAS[i]}. ${ODUL[i]} cıvata`,'#8fe6ff');kaydet()}}},
   birlesim(k){this.say('fus');if(!S.fus.includes(k)){S.fus.push(k);civ(50);duyur(L`Yeni birleşim: ${T(FUS[k].ad)}`,'#ffc23a');kaydet()}},
-  yildiz(t,m){const e=S.yil[t]||0,n=YIL.filter(q=>m>=q).length;if(n>e){S.yil[t]=n;civ((n-e)*40);duyur(L`${n}. yıldız! +${(n-e)*40} cıvata`,'#ffc23a');kaydet()}}};
+  yildiz(t,m){const e=S.yil[t]||0,n=YIL.filter(q=>m>=q).length;if(n>e){S.yil[t]=n;civ((n-e)*40);duyur(L`${n}. yıldız! ${(n-e)*40} cıvata`,'#ffc23a');kaydet()}}};
 }
 const YIL=[900,2700,5400,9000,18000];
