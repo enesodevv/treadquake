@@ -34,4 +34,4 @@ Motor testleri yalnızca Node ister:
 `duzelt`, `destek`, `ekran`, `maymun`, `ses` ve `uzun` testleri Playwright ister. Ekran görüntülerini `S` ortam değişkenindeki klasöre, yoksa geçici klasöre yazar.
 
 ## Yayın
-`yayin/yayinla.sh`, oyunu Cloudflare Worker olarak treadquake.enesodev.com adresine yükler. `CLOUDFLARE_API_TOKEN` ister.
+Cloudflare Workers depoya bağlıdır: `main` dalına gönderilen her sürüm `wrangler.jsonc` ayarıyla `docs/` klasöründen yayınlanır.
