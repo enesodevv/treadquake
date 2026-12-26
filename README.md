@@ -1,0 +1,33 @@
+# Treadquake
+
+Her pikseli fiziksel olan bir dünyada geçen, sonsuz ilerleyen piksel tank oyunu. Tarayıcıda çalışır, tek HTML dosyasıdır. Arayüz Türkçedir.
+
+## Oynamak
+`docs/index.html` dosyasını tarayıcıda aç. WebGL 2 gerekir.
+
+- **Nişan:** parmağını geri çek, bırak.
+- **Zıplama:** ekrana kısa dokun (klavyede boşluk).
+- **Duraklatma:** sağ üstteki düğme (klavyede Esc).
+
+## Dosyalar
+| Dosya | Görevi |
+|---|---|
+| `src/engine.js` | Fizik, düşmanlar, bölge üretimi, gelişmeler |
+| `src/render.js` | WebGL 2 çizimi ve sprite'lar |
+| `src/ses.js` | Kodla üretilen müzik ve efektler |
+| `src/ilerleme.js` | Görevler, rütbe, defter |
+| `src/index.src.html` | Arayüz, giriş, kayıt |
+| `build.py` | Hepsini `docs/index.html` içinde birleştirir |
+
+## Derlemek
+`src/` içinde değişiklik yaptıktan sonra:
+
+    python3 build.py
+
+## Test
+Motor testleri yalnızca Node ister:
+
+    node test/dayanik.js 1000 60 99    # uzun tur, hata arama (tohum, saniye, rütbe)
+    node test/acemi.js acemi 100 60    # zorluk ölçümü (acemi ya da orta)
+
+`duzelt`, `destek`, `ekran`, `maymun`, `ses` ve `uzun` testleri Playwright ister. Ekran görüntülerini `S` ortam değişkenindeki klasöre, yoksa geçici klasöre yazar.
