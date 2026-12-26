@@ -41,3 +41,8 @@ Cloudflare Workers depoya bağlıdır: `main` dalına gönderilen her sürüm `w
 - Yazı tipi (Jersey 15, `src/font/LICENSE`) dosyanın içindedir.
 - Kayıtlar oyuncunun cihazında durur ve okunurken doğrulanır. İleride çevrim içi sıralama eklenirse skorlar sunucuda doğrulanmalıdır.
 - `test/guvenlik.js`: önce `npx wrangler dev --port 8799`, sonra `node test/guvenlik.js`.
+
+## Mobil ve harita
+- Düşman yalnızca ekranda göründüğünde ateş eder; ekran dışındaki tehdit kenarda okla, merminin düşeceği yer zeminde işaretle gösterilir (`test/mobil.js`).
+- Bölgeler halka biçiminde komşudur: Orman, Çöl, Volkan, Buzul. Durakta dünya kesilmez, zemin ve gökyüzü kademeli değişir (`test/gecis.js`).
+- `src/ek/`: ana ekrana ekleme için manifest ve simgeler.

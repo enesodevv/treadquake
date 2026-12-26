@@ -6,6 +6,8 @@ const STATIC = [0, 1, 0, 0, 0, 1, 0, 0, 1, 1], SOLID = [0, 1, 1, 0, 0, 1, 0, 0, 
 const P = { dirt: 0, rock: 4, sand: 8, water: 12, lava: 16, wood: 20, fire: 24, smoke: 28, grass: 32, tnt: 36, bed: 40, snow: 44, ice: 48, basalt: 52, ash: 56, steam: 60, red: 64, dune: 68 };
 const BIOME = [{ ad: 'Orman', top: P.grass, mid: P.dirt, deep: P.rock }, { ad: 'Çöl', top: P.dune, mid: P.red, deep: P.red }, { ad: 'Buzul', top: P.snow, mid: P.ice, deep: P.rock }, { ad: 'Volkan', top: P.ash, mid: P.basalt, deep: P.basalt }];
 const BL = 900;
+// bölgelerin haritadaki sırası (halka): yol yalnızca komşu bölgeye çıkar
+const HARITA = [0, 1, 3, 2];
 function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const UP = {
   buyuk: { ad: 'Koca barut', t: 'Patlama daha geniş', max: 4 },
@@ -63,25 +65,33 @@ const TANKS = [
 ];
 class World {
   constructor(seed, tank = TANKS[0], c = {}) {
-    this.seed = seed; this.k = c.k || 0; this.X0 = this.k * BL; this.ST = this.X0 + BL + 60; this.bio = c.bio || 0; this.modk = c.mod || ''; this.mod = MODS[c.mod] || {}; this.rank = c.rank ?? 99; this.fus = [...(c.fus || [])]; this.nsh = 0; this.siper = c.siper || 0; this.arrived = false;
+    this.seed = seed; this.k = c.k || 0; this.X0 = this.k * BL; this.ST = this.X0 + BL + 60; this.bio = c.bio || 0; this.on = BIOME[c.on] && c.on !== this.bio ? c.on : null; this.g0 = this.X0 + 300; this.modk = c.mod || ''; this.mod = MODS[c.mod] || {}; this.rank = c.rank ?? 99; this.fus = [...(c.fus || [])]; this.nsh = 0; this.siper = c.siper || 0; this.arrived = false;
     this.tank = tank; this.coins = []; this.got = c.got || 0; this.rage = c.rage || 0; this.rageT = 0; this.jumps = 0; this.bossAt = this.X0 + BL - 440;
     const rs = seed + this.k * 7919 + this.bio * 131 + this.modk.length * 17; this.r = rng(rs); this.fr = rng(rs ^ 9e8); this.or = rng(rs ^ 77); this.M = new Uint8Array(RW * H); this.C = new Uint8Array(RW * H); this.L = new Uint8Array(RW * H);
-    this.base = new Uint8Array(RW); this.deco = []; this.dr = rng(rs ^ 555); this.gen = this.X0; this.h = 140; this.ents = []; this.shots = []; this.deb = []; this.ev = []; this.t = c.t || 0; this.tick = 0; this.up = { ...(c.up || tank.up) }; this.kills = c.kills || 0; this.last = ''; this.next = this.X0 + (this.mod.kutu ? 110 : 270); this.dead = null; this.combo = 0; this.comboT = 0;
+    this.base = new Uint8Array(RW); this.deco = []; this.dr = rng(rs ^ 555); this.gen = this.X0; this.h = Math.max(112, Math.min(158, +c.h || 140)) | 0; this.ents = []; this.shots = []; this.deb = []; this.ev = []; this.t = c.t || 0; this.tick = 0; this.up = { ...(c.up || tank.up) }; this.kills = c.kills || 0; this.last = ''; this.next = this.X0 + (this.mod.kutu ? 110 : 270); this.dead = null; this.combo = 0; this.comboT = 0;
     this.p = { x: this.X0 + 60, y: 100, vy: 0, w: 6, a: 0, hp: c.hp || tank.hp || 5, max: c.max || tank.hp || 5, load: 0, me: true, inv: 0, air: 0, left: 1, kx: 0 }; this.storm = this.X0 - 28; this.trauma = 0;
-    this.seg('duz', 170); while (this.gen < this.X0 + 420) this.segment(); let y = 60; while (!this.solid(this.p.x, y)) y++; this.p.y = this.y0 = y;
+    if (c.eski) this.devral(c.eski); else this.seg('duz', 170); while (this.gen < this.X0 + 420) this.segment(); let y = 60; while (!this.solid(this.p.x, y)) y++; this.p.y = this.y0 = y; if (c.eski) { this.p.y = c.eski.p.y; this.y0 = c.eski.dy; }
   }
-  save() { const p = this.p; return { seed: this.seed, k: this.k, bio: this.bio, mod: this.modk, tank: this.tank.id, up: { ...this.up }, fus: [...this.fus], hp: p.hp, max: p.max, kills: this.kills, got: this.got, rage: this.rageT > 0 ? 0 : this.rage, t: this.t, siper: this.siper }; }
-  routes() { const r = rng(this.seed + this.k * 131 + 5), K = Object.keys(MODS), pick = a => a.splice(r() * a.length | 0, 1)[0], B = [0, 1, 2, 3].filter(b => b !== this.bio); return [pick(K.filter(k => !MODS[k].zor)), pick(K.filter(k => MODS[k].zor))].map(mod => ({ mod, bio: pick(B) })); }
-  next2(o) { const s = this.save(); return { ...s, ...o, k: s.k + 1, hp: s.k < 6 ? s.max : Math.min(s.max, s.hp + 2) }; }
+  // önceki bölgenin durak çevresini ve ilerisini aynen devral: durakta dünya kesilmez
+  devral(w) {
+    const a = this.X0 - 130, z = w.gen, ic = d => d.x > a && d.x < z; for (let x = a; x < z; x++) { const q = x & MSK; for (let y = 0; y < H; y++) { const i = y * RW + q; this.M[i] = w.M[i]; this.C[i] = w.C[i]; this.L[i] = w.L[i]; } this.base[q] = w.base[q]; }
+    this.deco = w.deco.filter(ic); this.coins = w.coins.filter(ic); this.ents = w.ents.filter(e => ic(e) && e.x > w.p.x && e.type !== 'boss'); this.gen = this.g0 = z; this.h = w.h; this.last = w.last; const p = this.p, o = w.p; p.x = o.x; p.a = o.a; p.la = o.la;
+  }
+  // yeni bölgeye geçiş oranı (0: eski, 1: yeni): zemin için x, gökyüzü için tankın yeri
+  gec(x) { return this.on === null ? 1 : Math.max(0, Math.min(1, (x - this.g0) / 190)); }
+  gok(x) { return this.on === null ? 1 : Math.max(0, Math.min(1, (x - this.g0 + 230) / 290)); }
+  save() { const p = this.p; return { h: this.dy,  seed: this.seed, k: this.k, bio: this.bio, mod: this.modk, tank: this.tank.id, up: { ...this.up }, fus: [...this.fus], hp: p.hp, max: p.max, kills: this.kills, got: this.got, rage: this.rageT > 0 ? 0 : this.rage, t: this.t, siper: this.siper }; }
+  routes() { const r = rng(this.seed + this.k * 131 + 5), K = Object.keys(MODS), pick = a => a.splice(r() * a.length | 0, 1)[0], n = HARITA.indexOf(this.bio), B = [HARITA[(n + 1) % 4], HARITA[(n + 3) % 4]]; return [pick(K.filter(k => !MODS[k].zor)), pick(K.filter(k => MODS[k].zor))].map(mod => ({ mod, bio: pick(B) })); }
+  next2(o) { const s = this.save(); return { ...s, ...o, on: s.bio, k: s.k + 1, hp: s.k < 6 ? s.max : Math.min(s.max, s.hp + 2) }; }
   i(x, y) { return y * RW + (x & MSK); }
   get(x, y) { return y < 0 ? A : y >= H ? BED : this.M[y * RW + (x & MSK)]; }
   solid(x, y) { return SOLID[this.get(x | 0, y | 0)]; }
   set(x, y, m, c) { if (y < 0 || y >= H) return; const i = y * RW + (x & MSK); this.M[i] = m; this.C[i] = c; this.L[i] = m === FIRE ? 30 + this.fr() * 40 : m === SMOKE ? 40 + this.fr() * 90 : 0; }
   sh(g, r) { return g + ((r ? r() : this.fr()) * 4 | 0); }
-  biome() { return this.bio; }
+  biome(x, y = 0) { const q = this.gec(x); return q >= 1 || q > 0 && q * 1.5 - .25 + (Math.sin(x * .09 + y * .16) + Math.sin(x * .037 - y * .11) + Math.sin(x * 1.9 + y * 2.7) * .5) * .2 > .5 ? this.bio : this.on; }
   column(x, h) {
-    const b = BIOME[this.biome(x)], r = this.r; h = Math.round(h); const th = 3 + (Math.sin(x * .13) + 1) * 1.5, md = 14 + Math.sin(x * .05) * 6;
-    for (let y = 0; y < H; y++) { let m = A, c = 0; if (y >= H - 4) { m = BED; c = this.sh(P.bed, r); } else if (y >= h) { m = ROCK; const d = y - h; if (d < th) c = this.sh(b.top, r); else if (d < md) c = this.sh(b.mid, r); else c = b.deep + ((Math.sin(x * .11 + y * .21) + Math.sin(x * .05 - y * .13) + 2) * .95 | 0) % 4; if (d < 3 && (b.top === P.dune || b.top === P.snow || b.top === P.ash)) m = SAND; } this.set(x, y, m, c); }
+    const g = this.gec(x); let b = BIOME[this.biome(x)]; const r = this.r; h = Math.round(h); const th = 3 + (Math.sin(x * .13) + 1) * 1.5, md = 14 + Math.sin(x * .05) * 6;
+    for (let y = 0; y < H; y++) { let m = A, c = 0; if (y >= H - 4) { m = BED; c = this.sh(P.bed, r); } else if (y >= h) { if (g < 1) b = BIOME[this.biome(x, y)]; m = ROCK; const d = y - h; if (d < th) c = this.sh(b.top, r); else if (d < md) c = this.sh(b.mid, r); else c = b.deep + ((Math.sin(x * .11 + y * .21) + Math.sin(x * .05 - y * .13) + 2) * .95 | 0) % 4; if (d < 3 && (b.top === P.dune || b.top === P.snow || b.top === P.ash)) m = SAND; } this.set(x, y, m, c); }
   }
   box(x, y, w, h, m, g) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, m, m === WOOD ? g + ((i + j * 3) % 7 === 0 ? 3 : (j % 3)) : this.sh(g, this.r)); }
   foe(x, y, type) { if (this.dr() < (this.k ? this.modk === 'sakin' ? .45 : 0 : .3)) return; if (type === 'tank' && (this.k > 1 || this.modk === 'bolum') && this.dr() < (this.modk === 'bolum' ? .85 : .3)) type = 'kalkan'; this.ents.push({ x, y, type, vy: 0, w: type === 'tank' || type === 'kalkan' ? 6 : 4, a: 0, t: 1.5 + this.r() * 2, fall: 0, wet: 0, bury: 0, zr: type !== 'bomba' && this.k > 3 && this.dr() < .3 + this.k * .05 ? Math.min(7, 1 + (this.k - 3 >> 1)) : 0 }); }
@@ -164,7 +174,7 @@ class World {
   }
   step(dt) {
     this.ev = []; this.t += dt; this.tick++; if (this.dead) { this.cells(this.p.x - 90 | 0, this.p.x + 180 | 0); this.debris(dt); return; } const p = this.p, f = this.fr;
-    while (this.gen < p.x + 420) this.segment();
+    while (this.gen < Math.min(p.x + 420, this.ST + 250)) this.segment();
     this.cells(Math.max(this.gen - 1000, p.x - 110) | 0, p.x + 250 | 0);
     p.load -= dt; p.inv -= dt; this.comboT -= dt; this.trauma = Math.max(0, this.trauma - dt * 1.6); p.kick = Math.max(0, (p.kick || 0) - dt * 5);
     // sürüş: önü açıksa ilerle, kum ve tahtayı ez, kayayı yavaşça öğüt
@@ -180,15 +190,15 @@ class World {
     // fırtına
     this.sv = (Math.min(16.5, 11.5 + p.x / 800) + Math.max(0, this.k - 6) * .75) * (this.modk === 'altin' ? 1.06 : 1) * (1 - .08 * (this.up.perde || 0)); this.storm = Math.max(this.storm + this.sv * dt * (this.rageT > 0 ? .3 : 1), p.x - 88); if (this.storm > p.x - 5) this.dead = 'Fırtına seni yuttu';
     if (this.modk === 'sel') for (let q = 0; q < 2; q++) { const x = p.x - 60 + f() * 220 | 0; if (this.get(x, 4) === A) this.set(x, 4, WATER, this.sh(P.water)); }
-    if ((this.modk === 'meteor' || this.k > 5) && (this.mt = (this.mt ?? 2) - dt) < 0 && p.x < this.ST - 60) { this.mt = (1.1 + f() * 1.1) * (this.modk === 'meteor' ? 1 : Math.max(.8, 4 - this.k * .25)); this.shots.push({ x: p.x + 45 + f() * 95, y: 2, vx: -22, vy: 34, r: 6, foe: 1 }); }
+    if ((this.modk === 'meteor' || this.k > 5) && (this.mt = (this.mt ?? 2) - dt) < 0 && p.x < this.ST - 60) { this.mt = (1.1 + f() * 1.1) * (this.modk === 'meteor' ? 1 : Math.max(.8, 4 - this.k * .25)); this.shots.push({ x: p.x + 45 + f() * Math.min(95, (this.vr || 999) - 50), y: 2, vx: -22, vy: 34, r: 6, foe: 1, met: 1 }); }
     for (const e of this.ents) { if (e.dead) continue; const dx = e.x - p.x; if (dx > 240) continue; if (e.x < this.storm) { e.dead = true; continue; }
-      if (e.type === 'boss') { e.inv -= dt; e.life -= dt; const go = e.life < 0; e.x += (p.x + (go ? 260 : 78 + Math.sin(this.t * .9) * 22) - e.x) * dt * 1.4; e.y += (p.y - 62 + Math.sin(this.t * 1.7) * 7 - e.y) * dt * 1.2; e.y = Math.max(22, e.y); if (e.x - p.x > 200 && go) { e.dead = true; continue; } e.t -= dt; if (e.t < 0 && !go) { e.t = (e.hp < e.mhp / 2 ? 1.9 : 2.7) * [1, 1.1, .45][e.v]; if (e.v === 1) this.ents.push({ x: e.x, y: e.y + 10, type: 'bomba', vy: 0, w: 4, a: 0, t: 9, fall: 0, wet: 0, bury: 0 }); if (!this.k) e.t = 3.2; for (const q of this.k ? [[-1, 0, 1], [], [0]][e.v] : [0]) { const T = 1.25, tx = p.x + 17 * T + q * 19; this.shots.push({ x: e.x + q * 6, y: e.y + 5, vx: (tx - e.x) / T, vy: (p.y - e.y) / T - 35 * T, r: 5, foe: 1 }); } this.ev.push({ e: 'ates', x: e.x, y: e.y }); } continue; }
+      if (e.type === 'boss') { e.inv -= dt; e.life -= dt; const go = e.life < 0; e.x += (p.x + (go ? 260 : Math.min(78, (this.vr || 999) - 42) + Math.sin(this.t * .9) * 18) - e.x) * dt * 1.4; e.y += (p.y - 62 + Math.sin(this.t * 1.7) * 7 - e.y) * dt * 1.2; e.y = Math.max(22, e.y); if (e.x - p.x > 200 && go) { e.dead = true; continue; } e.t -= dt; if (e.t < 0 && !go) { e.t = (e.hp < e.mhp / 2 ? 1.9 : 2.7) * [1, 1.1, .45][e.v]; if (e.v === 1) this.ents.push({ x: e.x, y: e.y + 10, type: 'bomba', vy: 0, w: 4, a: 0, t: 9, fall: 0, wet: 0, bury: 0 }); if (!this.k) e.t = 3.2; for (const q of this.k ? [[-1, 0, 1], [], [0]][e.v] : [0]) { const T = 1.25, tx = p.x + 17 * T + q * 19; this.shots.push({ x: e.x + q * 6, y: e.y + 5, vx: (tx - e.x) / T, vy: (p.y - e.y) / T - 35 * T, r: 5, foe: 1 }); } this.ev.push({ e: 'ates', x: e.x, y: e.y }); } continue; }
       if (e.type === 'bomba') { if (dx < 135) { let h = 0; while (h < 9 && this.solid(e.x - 5, e.y - 1 - h)) h++; if (h < 5) e.x -= Math.min(52, 24 + p.x / 300) * dt; e.y -= h && h < 5 ? h : 0; e.spin = (e.spin || 0) - dt * 9; } if (Math.abs(dx) < 11 && Math.abs(e.y - p.y) < 10) { e.dead = true; if (this.rageT > 0) { e.dead = false; this.kill(e, 'Ezildi'); } this.boom(e.x, e.y - 3, 8, this.rageT > 0); continue; } if (dx < -20) { e.dead = true; continue; } }
-      if (e.type === 'ucak') { if (dx < 150) e.go = true; if (e.go) { e.x -= 34 * dt; e.t -= dt; if (e.t < 0 && Math.abs(dx - 12) < 40) { e.t = .8; this.shots.push({ x: e.x, y: e.y + 5, vx: -20, vy: 0, r: 5 }); } } if (this.solid(e.x, e.y)) this.kill(e, 'Dağa çarptı'); continue; }
+      if (e.type === 'ucak') { if (dx < 150) e.go = true; if (e.go) { if (e.y < p.y - 82 && !this.solid(e.x - 12, e.y + 16)) e.y += Math.min(30 * dt, p.y - 82 - e.y); e.x -= 34 * dt; e.t -= dt; if (e.t < 0 && Math.abs(dx - 12) < 40) { e.t = .8; this.shots.push({ x: e.x, y: e.y + 5, vx: -20, vy: 0, r: 5 }); } } if (this.solid(e.x, e.y)) this.kill(e, 'Dağa çarptı'); continue; }
       this.ground(e, dt); if (e.y > H - 4) e.y = H - 4; let s = 0, w = 0, l = 0; for (let y = 2; y < 7; y++) for (let q = -3; q <= 3; q++) { const m = this.get(e.x + q | 0, e.y - y | 0); if (m === SAND || m === ROCK) s++; if (m === WATER) w++; if (m === LAVA || m === FIRE) l++; }
       e.bury = s > 20 ? e.bury + dt : 0; e.wet = w > 24 ? e.wet + dt : 0; if (e.bury > .35) { this.kill(e, 'Gömüldü'); continue; } if (e.wet > .9) { this.kill(e, 'Boğuldu'); continue; } if (l > 8) { this.kill(e, 'Yandı'); continue; }
       if (e.type === 'bomba') continue; if (dx < -8) { e.t = 9; continue; } if (Math.abs(dx) < 11 && Math.abs(e.y - p.y) < 9) { this.kill(e, 'Ezildi'); this.hurt(1, 'çarpışma'); continue; }
-      if (dx < Math.min(170, 125 + this.k * 5)) { e.t -= dt; if (e.t < 0) { e.t = (Math.max(1.8, 3.6 - p.x / 4000) + f()) * ([2.2, 1.5, 1.2][this.k] || 1); const T = .9 + dx / 95, tx = p.x + 14 * T + (f() - .5) * 26, vx = (tx - e.x) / T, vy = (p.y - 4 - e.y + 8) / T - 35 * T; const N = 1 + (this.k > 4 && f() < .5) + (this.k > 9 && f() < .5); for (let q = 0; q < N; q++) this.shots.push({ x: e.x - 7, y: e.y - 9, vx: vx * (1 + q * .22), vy: vy * (1 + q * .06), r: 5 + (this.k > 7), foe: 1 }); this.ev.push({ e: 'ates', x: e.x, y: e.y }); } } }
+      if (dx < Math.min(170, 125 + this.k * 5)) { e.t -= dt; if (e.t < 0 && dx < (this.vr || 999) - 4) { e.t = (Math.max(1.8, 3.6 - p.x / 4000) + f()) * ([2.2, 1.5, 1.2][this.k] || 1); const T = .9 + dx / 95, tx = p.x + 14 * T + (f() - .5) * 26, vx = (tx - e.x) / T, vy = (p.y - 4 - e.y + 8) / T - 35 * T; const N = 1 + (this.k > 4 && f() < .5) + (this.k > 9 && f() < .5); for (let q = 0; q < N; q++) this.shots.push({ x: e.x - 7, y: e.y - 9, vx: vx * (1 + q * .22), vy: vy * (1 + q * .06), r: 5 + (this.k > 7), foe: 1 }); this.ev.push({ e: 'ates', x: e.x, y: e.y }); } } }
     this.ents = this.ents.filter(e => !e.dead);
     for (const d of this.deco) { if (d.x < this.storm - 20) d.off = true; else if (Math.abs(d.x - p.x) < 8 && !d.a) { d.a = .01; d.va = 3; } if (d.a) { d.a += d.va * dt; d.va += dt * 5; if (d.a > 1.6) d.off = true; } if (!this.solid(d.x, d.y + 1)) { d.vy = (d.vy || 0) + 130 * dt; d.y += d.vy * dt; if (!d.a) { d.a = .01; d.va = 1; } if (d.y > H) d.off = true; } }
     this.deco = this.deco.filter(d => !d.off);

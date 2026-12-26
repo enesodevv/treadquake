@@ -13,7 +13,7 @@ s = s.replace('/*FONT*/', font)
 # Güvenlik başlıkları: yalnızca bu dosyadaki betikler çalışır, dışarıya hiçbir istek çıkmaz
 ozet = ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() + "'" for b in re.findall(r'<script[^>]*>(.*?)</script>', s, re.S))
 baslik = f"""/*
-  Content-Security-Policy: default-src 'none'; script-src {ozet}; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src {ozet}; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -23,6 +23,7 @@ baslik = f"""/*
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), midi=()
 """
 (d / 'docs').mkdir(exist_ok=True)
+for f in (d / 'src/ek').iterdir(): (d / 'docs' / f.name).write_bytes(f.read_bytes())
 (d / 'docs/index.html').write_text(s, encoding='utf-8')
 (d / 'docs/_headers').write_text(baslik, encoding='utf-8')
 print('docs/index.html hazır,', len(s.encode()) // 1024, 'KB')
