@@ -1,6 +1,6 @@
 # Treadquake
 
-Her pikseli fiziksel olan bir dünyada geçen, sonsuz ilerleyen piksel tank oyunu. Tarayıcıda çalışır, tek HTML dosyasıdır. Arayüz Türkçedir.
+Her pikseli fiziksel olan bir dünyada geçen, sonsuz ilerleyen piksel tank oyunu. Tarayıcıda çalışır, tek HTML dosyasıdır. Arayüz Türkçe ve İngilizcedir.
 
 ## Oynamak
 `docs/index.html` dosyasını tarayıcıda aç. WebGL 2 gerekir.
@@ -16,6 +16,7 @@ Her pikseli fiziksel olan bir dünyada geçen, sonsuz ilerleyen piksel tank oyun
 | `src/render.js` | WebGL 2 çizimi ve sprite'lar |
 | `src/ses.js` | Kodla üretilen müzik ve efektler |
 | `src/ilerleme.js` | Görevler, rütbe, defter |
+| `src/dil.js` | İngilizce çeviriler ve dil seçimi |
 | `src/index.src.html` | Arayüz, giriş, kayıt |
 | `build.py` | Hepsini `docs/index.html` içinde birleştirir |
 

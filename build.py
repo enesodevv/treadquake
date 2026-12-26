@@ -3,7 +3,7 @@ import pathlib
 d = pathlib.Path(__file__).parent
 oku = lambda n: (d / 'src' / n).read_text(encoding='utf-8')
 s = oku('index.src.html')
-for yer, dosya in [('/*ENGINE*/', 'engine.js'), ('/*ILER*/', 'ilerleme.js'), ('/*SES*/', 'ses.js'), ('/*RENDER*/', 'render.js')]:
+for yer, dosya in [('/*ENGINE*/', 'engine.js'), ('/*DIL*/', 'dil.js'), ('/*ILER*/', 'ilerleme.js'), ('/*SES*/', 'ses.js'), ('/*RENDER*/', 'render.js')]:
     assert s.count(yer) == 1, yer
     s = s.replace(yer, oku(dosya))
 (d / 'docs').mkdir(exist_ok=True)
