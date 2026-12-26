@@ -32,3 +32,6 @@ Motor testleri yalnızca Node ister:
     node test/acemi.js acemi 100 60    # zorluk ölçümü (acemi ya da orta)
 
 `duzelt`, `destek`, `ekran`, `maymun`, `ses` ve `uzun` testleri Playwright ister. Ekran görüntülerini `S` ortam değişkenindeki klasöre, yoksa geçici klasöre yazar.
+
+## Yayın
+`yayin/yayinla.sh`, oyunu Cloudflare Worker olarak treadquake.enesodev.com adresine yükler. `CLOUDFLARE_API_TOKEN` ister.
