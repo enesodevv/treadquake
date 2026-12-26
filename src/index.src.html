@@ -6,8 +6,8 @@
 <meta name="description" content="Treadquake: a pixel tank game where every pixel is physical. Blast, jump and outrun the storm.">
 <meta name="theme-color" content="#3a1f4d"><meta property="og:title" content="Treadquake"><meta property="og:description" content="Blast, jump and outrun the storm in a world where every pixel is physical.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%233a1f4d' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff1d6' d='M9 5h6v2H9z'/%3E%3Cpath fill='%23ffc23a' d='M4 4h6v4H4zM2 8h12v2H2z'/%3E%3Cpath fill='%238a80a6' d='M2 10h12v3H2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap">
 <style>
+/*FONT*/
 :root{color-scheme:dark;--ink:#1c1030;--pap:#fff1d6;--hot:#e2402f}
 b,h1,h2,h3{font-weight:400}*{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:#3a1f4d;color:var(--pap);font:400 20px/1.25 "Jersey 15","Courier New",monospace;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -47,13 +47,15 @@ h1{font-size:min(128px,31vw);line-height:.72;margin:18px 0 22px;font-weight:400;
 <section id="ara" class="s" hidden><h2>Mola</h2><p id="am"></p><div id="ag"></div><button class="go" id="dvm">Devam et</button><button id="snd2">Ses</button><button id="cik">Ana ekran</button></section>
 <section id="hedef" class="s" hidden><h2>Hedefler</h2><div id="hr"></div><h3>Görevler</h3><div id="hg"></div><h3>Defter</h3><div id="hd"></div><h3>Birleşimler</h3><div id="hf"></div><button class="go" id="hk">Geri</button></section>
 <section id="end" class="s" hidden><p id="why"></p><div id="big"></div><p id="sum"></p><div id="er"></div><div id="eg"></div><div class="b"><button class="go" id="kur" hidden></button><button class="go" id="again">Bir daha</button><button id="home">Ana ekran</button></div></section>
-<script>
+<script data-cfasync="false">
 /*ENGINE*/
 </script>
-<script>
+<script data-cfasync="false">
 {
 const $=i=>document.getElementById(i),cv=$('cv'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('st_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('st_'+k,JSON.stringify(v))}catch{}}};
+// kayıtlar oyuncunun cihazında durur, bozulmuş ya da elle değiştirilmiş olabilir: beklenen türde değilse varsayılana dön
+const uygun=(v,d)=>typeof v===typeof d&&Array.isArray(v)===Array.isArray(d)&&v!==null&&(typeof v!=='number'||Number.isFinite(v)&&v>=0);
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('st_'+k))??d;return d===null||uygun(v,d)?v:d}catch{return d}},set(k,v){try{localStorage.setItem('st_'+k,JSON.stringify(v))}catch{}}};
 let W=null,mode='title',demo=true,aim=null,slow=1,an=0,last=0,acc=0,queue=null,shots=0,hops=0,raged=false,pickd='sari',seed=0,daily=false,endT=0,hudKey='';
 /*DIL*/
 /*RENDER*/
@@ -88,7 +90,7 @@ function durak(){pops=[];aim=queue=null;const n=W.k+1,m=n*BL;store.set('best',Ma
 function durakGoster(){const n=yol.n;$('dn').textContent=L`${n}. durak`;$('dt').textContent=n<7?L`${n*BL} m. Tankın onarıldı, yolun kaydedildi. Sıradaki yolu seç.`:L`${n*BL} m. İki can onarıldı, yolun kaydedildi. Sıradaki yolu seç.`;const c=$('yollar');c.replaceChildren();yol.r.forEach((o,i)=>{const M=MODS[o.mod],b=document.createElement('button'),q=document.createElement('i'),t=document.createElement('span');b.id='y'+i;if(M.zor)b.className='go';q.style.backgroundImage=`url(${manzara(o.bio,yol.n%2).toDataURL()})`;t.textContent=`${T(BIOME[o.bio].ad)}. ${T(M.t)}.`;b.append(q,T(M.ad),t);b.onclick=()=>devamEt(i);c.append(b)});gorevler($('dg'));show('durak')}
 const manzara=(b,gece)=>art(16,16,R=>{const K=SKY[b+(gece?4:0)].map(c=>`rgb(${c.map(Math.round)})`);R(K[0],0,0,16,5);R(K[1],0,5,16,4);R(K[2],0,9,16,3);R(K[5],10,3,3,3);for(let i=0;i<7;i++)R(K[3],i,12-i,14-i*2,1);R(['#6cb04a','#f4c074','#eef3ff','#ff7a18'][b],0,12,16,2);R(['#6b5878','#c4603a','#86b4e6','#54445a'][b],0,14,16,2)});
 function devamEt(i){audio();daily=yol.daily;rev=yol.rev;runId=yol.id;kinds=yol.kinds;bM=yol.bM;bC=yol.bC;bK=yol.bK;const s=yol.s,o={...s,...yol.r[i],k:s.k+1,hp:s.k<6?s.max:Math.min(s.max,s.hp+2)};W=mw(o);demo=false;pops=[];aim=queue=null;endT=0;camX=-1e4;hudKey='';shots=hops=9;raged=true;perde();show('play');pops.push({t:T(MODS[o.mod].ad),x:W.p.x+22,y:W.p.y-42,l:2.4,s:36,c:'#ffc23a'})}
-const kayit=()=>{const k=store.get('kayit',null);return k&&(!k.daily||k.d===today())?k:null};
+const kayit=()=>{const k=store.get('kayit',null);return k&&k.s&&Array.isArray(k.r)&&Number.isInteger(k.n)&&k.n>0&&k.n<1e5&&(!k.daily||k.d===today())?k:null};
 function gunluk(m){const d=store.get('day',{}),e=d.d===today()?d.m:0;if(m>e)store.set('day',{d:today(),m});const g=gunK();if(m>=BL&&g.d!==today()){store.set('gun',{d:today(),n:g.n+1});store.set('civ',store.get('civ',0)+60);duy.push([T('Günün ödülü: 60 cıvata'),'#ffc23a'])}}
 function gorevler(el){el.replaceChildren(...IL.S.gor.map(g=>{const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='gv'+(g.ok?' ok':'');s.textContent=GOREV[g.k].t(g.n);b.textContent=g.ok?T('Tamam'):`${g.p}/${g.n}`;const c=document.createElement('u');c.style.width=g.p/g.n*100+'%';d.append(c,s,b);return d}))}
 function rutbe(el){const x=IL.S.xp,n=IL.rank,a=n?xpFor(n):0,z=xpFor(n+1),y=Object.values(UP).filter(u=>u.rank>n).sort((p,q)=>p.rank-q.rank)[0];el.innerHTML='<div class="gv"><u></u><span></span><b></b></div><small></small>';el.querySelector('u').style.width=(x-a)/(z-a)*100+'%';el.querySelector('span').textContent=rutAd(n);el.querySelector('b').textContent=`${x-a}/${z-a}`;el.querySelector('small').textContent=y?L`${rutAd(y.rank)} olunca sandıklara ${T(y.ad)} eklenir.`:''}
@@ -104,7 +106,7 @@ $('day').onclick=()=>start(true);$('free').onclick=()=>start(false);$('again').o
 const dur=()=>{if(mode==='play'&&!W.dead){aim=null;$('am').textContent=kayit()?.id===runId?L`${W.p.x-60|0} m. Çıkarsan ${kayit().n}. duraktan devam edersin.`:L`${W.p.x-60|0} m. Henüz durağa varmadın, çıkarsan bu tur biter.`;gorevler($('ag'));$('snd2').textContent=T(['Ses: açık','Ses: yalnızca efektler','Ses: kapalı'][vol]);show('ara')}};
 $('dur').onclick=dur;$('dvm').onclick=()=>show('play');$('cik').onclick=()=>{banka();if(daily)gunluk(W.p.x-60|0);const m=W.p.x-60|0;if(m>store.get('best',0))store.set('best',m);home()};$('snd2').onclick=()=>{$('snd').click();$('snd2').textContent=T(['Ses: açık','Ses: yalnızca efektler','Ses: kapalı'][vol])};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dur()});addEventListener('keydown',e=>{if(e.code==='Escape')mode==='ara'?show('play'):dur()});
-$('home').onclick=$('hk').onclick=$('mola').onclick=home;$('hdf').onclick=hedef;$('devam').onclick=$('kur').onclick=()=>{yol=kayit();if(yol){audio();daily=yol.daily;durakGoster()}else home()};
+$('home').onclick=$('hk').onclick=$('mola').onclick=home;$('hdf').onclick=hedef;$('devam').onclick=$('kur').onclick=()=>{yol=kayit();if(yol){audio();daily=yol.daily;try{durakGoster()}catch{store.set('kayit',null);yol=null;home()}}else home()};
 const IC=(k)=>art(16,16,R=>{const o='#1c1030',y='#ffc23a',l='#fff0b0',r='#e2402f',b='#3aa8d8',w='#fff1d6';(({
 buyuk:()=>{R(o,4,5,9,9);R(o,3,6,11,7);R('#4a3f66',4,6,9,7);R('#8a80a6',6,7,3,2);R('#b0703c',10,3,2,3);R(r,12,1,3,3);R(l,13,1,1,1)},
 uclu:()=>{for(const q of[2,7,12]){R(o,2,q-1,12,4);R(y,3,q,9,2);R(l,12,q,1,2)}},
@@ -143,6 +145,6 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;an+=calm?dt*.2:
     const tq=mode!=='play'||W.dead?'':shots<1?'Parmağını geri çek, nişan al, bırak.':hops<1?'Ekrana kısa dokun: zıpla. Mermilerden ve bombalardan kaç!':W.rageT>0?'Durdurulamazsın, ez geç!':shots<5&&!raged?'Havadayken aşağı ateş et, daha yükseğe uç.':W.p.block?'Yol kapalı, kayayı patlat!':W.storm>W.p.x-32?'Fırtına ensende!':'',tp=tq&&T(tq);$('tip').hidden=!tp;if($('tip').textContent!==tp)$('tip').textContent=tp}
   requestAnimationFrame(frame)}
 pickd=store.get('tank','sari');view=Math.max(0,TANKS.findIndex(t=>t.id===pickd));picker();best();sabitYaz();$('dil').onclick=()=>{dil=dil==='tr'?'en':'tr';store.set('dil',dil);sabitYaz();setVol();best();picker()};show('title');if(!gl){$('best').textContent=T('Bu tarayıcı WebGL 2 desteklemiyor, oyun açılamıyor.');$('day').disabled=$('free').disabled=true}else requestAnimationFrame(frame);
-window.__s={eksik,ceviriEksik:a=>a.filter(s=>EN[s]===undefined),get sd(){return SD},get ac(){return ac},make:makeSound,get W(){return W},get mode(){return mode},S:()=>S};
+if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname))window.__s={eksik,ceviriEksik:a=>a.filter(s=>EN[s]===undefined),get sd(){return SD},get ac(){return ac},make:makeSound,get W(){return W},get mode(){return mode},S:()=>S};
 }
 </script></body></html>

@@ -35,3 +35,9 @@ Motor testleri yalnızca Node ister:
 
 ## Yayın
 Cloudflare Workers depoya bağlıdır: `main` dalına gönderilen her sürüm `wrangler.jsonc` ayarıyla `docs/` klasöründen yayınlanır.
+
+## Güvenlik
+- `build.py`, `docs/_headers` dosyasını üretir: yalnızca oyunun kendi betikleri çalışır, sayfa başka siteye gömülemez, dışarıya istek çıkmaz.
+- Yazı tipi (Jersey 15, `src/font/LICENSE`) dosyanın içindedir.
+- Kayıtlar oyuncunun cihazında durur ve okunurken doğrulanır. İleride çevrim içi sıralama eklenirse skorlar sunucuda doğrulanmalıdır.
+- `test/guvenlik.js`: önce `npx wrangler dev --port 8799`, sonra `node test/guvenlik.js`.

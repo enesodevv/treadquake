@@ -24,6 +24,7 @@ const hedefN=(k,l)=>{const h=GOREV[k].h;return l<h.length?h[l]:Math.round(h[h.le
 const DEFT=['İsabet','Gömüldü','Yandı','Boğuldu','Ezildi','Uçurum','Barut fıçısı','Dost ateşi','Dağa çarptı','Zeplin düştü'],BAS=[5,25,100,400,1500],ODUL=[15,40,100,250,600];
 function ilerleme(store,duyur){
  const S={gor:store.get('gor',[]),lv:store.get('gorlv',{}),def:store.get('def',{}),fus:store.get('fus',[]),xp:store.get('xp',0),yil:store.get('yil',{})};
+ for(const o of[S.lv,S.def,S.yil])for(const k in o)if(!Number.isInteger(o[k])||o[k]<0)delete o[k];for(const k in S.yil)S.yil[k]=Math.min(5,S.yil[k]);S.fus=S.fus.filter(k=>Object.hasOwn(FUS,k));S.gor=S.gor.filter(g=>g&&Object.hasOwn(GOREV,g.k)&&[g.n,g.p,g.o].every(Number.isFinite)).slice(0,3);
  const civ=n=>store.set('civ',store.get('civ',0)+n),kaydet=()=>{store.set('gor',S.gor);store.set('gorlv',S.lv);store.set('def',S.def);store.set('fus',S.fus);store.set('xp',S.xp);store.set('yil',S.yil)};
  const doldur=()=>{S.gor=S.gor.filter(g=>GOREV[g.k]&&!g.ok);const ilk=['Yandı','m','rage'];while(S.gor.length<3){const var_=S.gor.map(g=>g.k),bos=Object.keys(GOREV).filter(k=>!var_.includes(k)&&k!==S.son);let k=ilk.find(q=>!S.lv[q]&&!var_.includes(q)&&S.xp<60);if(!k){const en=Math.min(...bos.map(q=>S.lv[q]||0)),a=bos.filter(q=>(S.lv[q]||0)<=en+1);k=a[Math.random()*a.length|0]}const l=S.lv[k]||0;S.gor.push({k,n:hedefN(k,l),p:0,o:25+Math.min(l,12)*20})}kaydet()};doldur();
  const xpAl=n=>{const a=rankOf(S.xp);S.xp+=n;const b=rankOf(S.xp);if(b>a){civ(30+b*10);duyur(L`Yeni rütbe: ${rutAd(b)}`,'#8ff0a0')}return b>a};
